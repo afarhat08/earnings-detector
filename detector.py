@@ -118,4 +118,71 @@ def sentiment_score(text):
 
     return (positive - negative)/len(sentences)
 
+import json
+import os
+from google import genai
+
+CACHE_PATH = "data/dodge_cache.json"
+_client = None
+
+DODGE_PROMPT = """You are analyzing the Q&A section of a company earnings call.
+Pick up to 5 substantive analyst questions. For each, judge whether management's
+answer directly addressed what was asked.
+Return ONLY a JSON list, no other text, in exactly this format:
+[{"question": "one-line summary", "answer": "one-line summary",
+  "verdict": "answered" or "partial" or "dodged", "reason": "one sentence"}]
+
+Q&A section:
+"""
+
+
+def load_cache():
+    if os.path.exists(CACHE_PATH):
+        with open(CACHE_PATH) as f:
+            return json.load(f)
+    return {}
+
+
+def save_cache(cache):
+    with open(CACHE_PATH, "w") as f:
+        json.dump(cache, f, indent=1)
+
+
+def dodge_analysis(qa_text, call_id, cache):
+    """List of {question, answer, verdict, reason}. Uses the cache if possible."""
+    if call_id in cache:
+        return cache[call_id]
+    global _client
+    if _client is None:
+        _client = genai.Client()
+    response = _client.models.generate_content(
+        model="gemini-3.6-flash",
+        contents=DODGE_PROMPT + qa_text[:40000],
+    )
+    raw = response.text
+    start, end = raw.find("["), raw.rfind("]")
+    try:
+        items = json.loads(raw[start:end + 1])
+    except json.JSONDecodeError:
+        items = []
+    cache[call_id] = items
+    save_cache(cache)
+    return items
+
+def dodge_rate(items):
+    score = 0
+    count = 0
+    if len(items) == 0:
+        return None
+    for item in items:
+        key = item['verdict']
+        if key == 'answered':
+            score += 0
+        elif key == 'dodged':
+            score += 1
+        elif key == 'partial':
+            score += 0.5
+        count += 1
+    return score/count
+
 
