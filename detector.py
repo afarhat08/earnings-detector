@@ -92,3 +92,30 @@ def hedge_score(text):
     hedgesPer1000 = hedges / length * 1000
     return hedgesPer1000
 
+from transformers import pipeline
+
+_finbert = None
+
+def get_finbert():
+    global _finbert
+    if _finbert is None:
+        _finbert = pipeline("text-classification", model="ProsusAI/finbert")
+    return _finbert
+
+def sentiment_score(text):
+    sentences = split_sentences(text)[:100]
+    if len(sentences) == 0:
+        return 0.0
+    results = get_finbert()(sentences, truncation=True)
+    negative = 0
+    positive = 0
+    for r in results:
+        label = r['label']
+        if label == "negative":
+            negative += 1
+        elif label == "positive":
+            positive += 1
+
+    return (positive - negative)/len(sentences)
+
+

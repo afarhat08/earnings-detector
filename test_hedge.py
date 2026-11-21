@@ -15,3 +15,9 @@ for i in range(5):
     ticker = df["ticker"].iloc[i]     
     remarks, qa = split_transcript(text)
     print(ticker, hedge_score(remarks), hedge_score(qa))
+
+from detector import sentiment_score
+
+remarks, qa = split_transcript(df["transcript"].iloc[0])
+print("remarks sentiment:", sentiment_score(remarks))
+print("Q&A sentiment:", sentiment_score(qa))
