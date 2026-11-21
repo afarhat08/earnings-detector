@@ -65,3 +65,30 @@ def split_sentences(text):
     """Rough sentence splitter: breaks after . ! or ? followed by a space."""
     sentences = re.split(r"(?<=[.!?])\s+", text)
     return [s.strip() for s in sentences if len(s.split()) >= 4]
+
+
+HEDGE_WORDS = [
+    "might", "could", "possibly", "perhaps", "approximately", "roughly",
+    "somewhat", "uncertain", "uncertainty", "unclear", "depends", "depending",
+    "we believe", "we think", "we feel", "hopefully", "potentially",
+    "appears", "seems", "tend to", "sort of", "kind of", "to some extent",
+    "too early to", "remains to be seen", "we'll see", "cautious",
+    "cautiously", "challenging", "headwinds", "volatile", "volatility",
+    "fluid", "difficult to predict", "hard to say",
+]
+
+HEDGE_PATTERN = re.compile(
+    r"\b(" + "|".join(re.escape(w) for w in sorted(HEDGE_WORDS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+def hedge_score(text):
+    split = text.split()
+    length = len(split)
+    hedges = HEDGE_PATTERN.findall(text)
+    hedges = len(hedges)
+    if length == 0:
+        return 0.0
+    hedgesPer1000 = hedges / length * 1000
+    return hedgesPer1000
+
