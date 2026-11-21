@@ -185,4 +185,39 @@ def dodge_rate(items):
         count += 1
     return score/count
 
+import pandas as pd
+import yfinance as yf
+
+
+def window_return(ticker, call_date):
+    """Return from last close before call_date to first close after it.
+    Returns None if there's no price data."""
+    d = pd.Timestamp(call_date).normalize()
+    hist = yf.Ticker(ticker).history(
+        start=d - pd.Timedelta(days=7), end=d + pd.Timedelta(days=7)
+    )["Close"]
+    if hist.empty:
+        return None
+    days = hist.index.tz_localize(None).normalize()
+    before = hist[days < d]
+    after = hist[days > d]
+    if before.empty or after.empty:
+        return None
+    return after.iloc[0] / before.iloc[-1] - 1
+
+def abnormal_return(ticker, call_date):
+    stock = window_return(ticker, call_date)
+    market = window_return("SPY", call_date)
+    if stock is None or market is None:
+        return None
+    return stock - market
+
+def header_info(text):
+    """(ticker, date) from the transcript's hidden page header, or (None, None)."""
+    pub = re.search(r'"datePublished":"(\d{4}-\d{2}-\d{2})', text)
+    sym = re.search(r'"tickerSymbol":"([A-Z]+ )?([A-Z.]+)"', text)
+    if pub is None or sym is None:
+        return None, None
+    return sym.group(2), pub.group(1)
+
 
