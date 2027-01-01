@@ -220,4 +220,21 @@ def header_info(text):
         return None, None
     return sym.group(2), pub.group(1)
 
+def zscore(series):
+    return (series - series.mean()) / series.std()
+
+def add_suspicion(df):
+    """Add sentiment_gap and suspicion columns. Higher = more suspicious."""
+    df = df.copy()
+    df["sentiment_gap"] = df["remarks_sentiment"] - df["qa_sentiment"]
+    signals = [
+        zscore(df["qa_hedge"]),          # more hedging
+        zscore(df["sentiment_gap"]),     # cheerful script, gloomier Q&A
+        -zscore(df["qa_sentiment"]),     # negative Q&A
+    ]
+    if df["dodge_rate"].notna().any():
+        dodge = df["dodge_rate"].fillna(df["dodge_rate"].mean())
+        signals.append(zscore(dodge))    # more dodged questions
+    df["suspicion"] = sum(signals) / len(signals)
+    return df
 

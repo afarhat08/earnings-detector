@@ -1,0 +1,8 @@
+pandas
+pyarrow
+yfinance
+transformers
+torch
+streamlit
+plotly
+google-genai
