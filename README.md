@@ -74,7 +74,7 @@ Download `transcripts_clean.parquet` from the dataset page into `data/` first.
 | `build.py` | Scores every call and saves results, resuming after interruptions |
 | `backtest.py` | Tests the signals against abnormal returns |
 | `app.py` | Streamlit demo |
-| `score_one.py` | Scores a single new transcript against the 276-call baseline |
+
 
 ## Limitations and next steps
 
